@@ -1,0 +1,56 @@
+services:
+  app:
+    build: .
+    container_name: bank-app-monolith
+    ports:
+      - "8091:8080"  # akses aplikasi di http://localhost:8091
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/bankdb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      JWT_SECRET: replace_this_with_very_long_secret_which_is_at_least_32_chars
+      JWT_EXPIRATION: 3600000
+      SERVER_PORT: 8080
+    depends_on:
+      - db
+    networks:
+      - bank-net
+
+  db:
+    image: mysql:8.0
+    container_name: bank-app-monolith-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: bankdb
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3309:3306"  # akses DB dari luar container
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - bank-net
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: bank-app-phpmyadmin
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "8092:80"  # akses phpMyAdmin di http://localhost:8092
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: root
+    networks:
+      - bank-net
+
+volumes:
+  db_data:
+
+networks:
+  bank-net:
